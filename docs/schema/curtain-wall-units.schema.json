@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/schemas/curtain-wall-units.schema.json",
+  "title": "Curtain Wall Units Export",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project",
+    "exported_at",
+    "coordinate_space",
+    "unit_count",
+    "units"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "project": {
+      "type": "string"
+    },
+    "elevation": {
+      "type": "string"
+    },
+    "section": {
+      "type": "string"
+    },
+    "exported_at": {
+      "type": "string"
+    },
+    "coordinate_space": {
+      "type": "string",
+      "const": "powerpoint_slide_pt"
+    },
+    "unit_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "slides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/slide"
+      }
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unit"
+      }
+    }
+  },
+  "$defs": {
+    "slide": {
+      "type": "object",
+      "required": [
+        "slide",
+        "section",
+        "background_image",
+        "background_image_relative",
+        "width",
+        "height",
+        "image_width_px",
+        "image_height_px"
+      ],
+      "properties": {
+        "slide": { "type": "integer", "minimum": 1 },
+        "section": { "type": "string" },
+        "background_image": { "type": "string" },
+        "background_image_relative": { "type": "string" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "image_width_px": { "type": "integer", "minimum": 0 },
+        "image_height_px": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "point": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number" },
+        { "type": "number" }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "bbox": {
+      "type": "object",
+      "required": ["x", "y", "w", "h"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number", "minimum": 0 },
+        "h": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "unit": {
+      "type": "object",
+      "required": [
+        "uid",
+        "section",
+        "material",
+        "shape",
+        "points",
+        "bbox",
+        "area_px",
+        "slide",
+        "source_region",
+        "status"
+      ],
+      "properties": {
+        "uid": { "type": "string" },
+        "section": { "type": "string" },
+        "material": {
+          "type": "string",
+          "enum": ["glass", "alum", "spg", "open", "louver", "unknown"]
+        },
+        "shape": {
+          "type": "string",
+          "enum": ["rect", "polygon"]
+        },
+        "points": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/point" },
+          "minItems": 3
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "area_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slide": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_region": {
+          "type": "string"
+        },
+        "source_shape": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer",
+          "enum": [0, 1, 2, 3, 4, 5, 9]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

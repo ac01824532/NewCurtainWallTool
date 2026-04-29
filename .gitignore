@@ -1,0 +1,57 @@
+# Windows and editor noise
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Python/runtime caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Node/runtime caches
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Office temporary and lock files
+~$*
+*.tmp
+*.temp
+*.asd
+*.wbk
+*.xlk
+*.pptx.tmp
+*.pptm.tmp
+*.ppam.tmp
+
+# Local backups and patch leftovers
+*.bak
+*.bak_*
+*.backup
+*.old
+*.orig
+*.rej
+
+# Runtime logs and generated debug output
+output/*.txt
+output/*.log
+output/debug_*
+vba/output/
+logs/
+
+# Keep committed viewer/reference assets when explicitly added
+!output/unit_json_viewer.html
+
+# Generated intermediate Office packages
+*_raw.ppam
+*_raw.pptm
+artifacts/tmp/
+artifacts/**/*.tmp
+

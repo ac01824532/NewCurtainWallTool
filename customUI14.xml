@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui"
+          xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+          onLoad="RibbonOnLoad">
+  <ribbon>
+    <tabs>
+      <tab id="tabCurtainWall" label="Curtain Wall Tool">
+        <group id="grpSetup" label="Setup">
+          <button id="btnInsertHLine" label="H-Line" size="large" r:id="rId2" onAction="InsertSmartHLine" screentip="Insert Horizontal Cut Line" supertip="Insert a horizontal divider line." />
+          <button id="btnInsertVLine" label="V-Line" size="large" r:id="rId3" onAction="InsertSmartVLine" screentip="Insert Vertical Cut Line" supertip="Insert a vertical divider line." />
+          <button id="btnShowAddInsManager" label="Add-ins" r:id="rId1" onAction="ShowAddInsManager" screentip="PowerPoint Add-ins" supertip="Open the PowerPoint Add-ins manager to load or unload CWT versions." />
+        </group>
+        <group id="grpDraw" label="Draw Experimental">
+          <button id="btnDrawRect" label="Rect" size="large" r:id="rId19" onAction="InsertDrawRectangle" screentip="Insert Rectangle" supertip="Insert a transparent draft rectangle. Tag it as Glass, Alum, SPG, Open, or Louver after sizing." />
+          <button id="btnPolyPoint" label="Poly Pt" r:id="rId20" onAction="AddPolyPoint" screentip="Experimental Polygon Point" supertip="Experimental: place a movable polygon vertex marker. Use production R_ + H_/V_ flow for reliable output." />
+          <button id="btnBuildPoly" label="Build Poly" r:id="rId21" onAction="BuildPolygonFromPoints" screentip="Experimental Build Polygon" supertip="Experimental: selected points are sorted heuristically and may need manual verification." />
+          <button id="btnExtendPoly" label="Extend Poly" r:id="rId22" onAction="ExtendSelectedPolygon" screentip="Experimental Extend Polygon" supertip="Experimental: append points and rebuild a polygon. Boundary Chain will replace this flow later." />
+          <button id="btnClearPolyPts" label="Clear Pts" r:id="rId23" onAction="ClearPolyPoints" screentip="Clear Polygon Points" supertip="Delete all Poly Pt markers on the current slide." />
+        </group>
+        <group id="grpTag" label="Tag">
+          <button id="btnTagGlass" label="Glass" r:id="rId4" onAction="TagAsGlass" />
+          <button id="btnTagAlum" label="Alum" r:id="rId5" onAction="TagAsAlum" />
+          <button id="btnTagSPG" label="SPG" r:id="rId6" onAction="TagAsSPG" />
+          <button id="btnTagOpen" label="Open" r:id="rId7" onAction="TagAsOpen" />
+          <button id="btnTagLouver" label="Louver" r:id="rId8" onAction="TagAsLouver" />
+          <button id="btnTagExclude" label="Exclude" r:id="rId9" onAction="TagAsExclude" />
+        </group>
+        <group id="grpActions" label="Actions">
+          <button id="btnGenerate" label="Generate" size="large" r:id="rId10" onAction="GenerateColoredGroups" />
+          <button id="btnPreviewGrid" label="Preview" size="large" r:id="rId11" onAction="DoPreviewGrid_Ribbon" />
+          <button id="btnClear" label="Clear" r:id="rId12" onAction="ClearPreview" />
+          <button id="btnMergeCells" label="Merge" r:id="rId13" onAction="MergeCells" />
+          <button id="btnSplitSelectedUnits" label="Split Unit" r:id="rId18" onAction="SplitSelectedUnits" screentip="Split Selected Units" supertip="Select generated OUT_ cells, then split them using full-crossing H_/V_ source lines." />
+        </group>
+        <group id="grpRepair" label="Repair">
+          <button id="btnDetectRepairCandidates" label="Detect Issues" size="large" r:id="rId11" onAction="DetectRepairCandidates" screentip="Detect Repair Candidates" supertip="Mark likely distorted generated units near openings without changing geometry." />
+          <button id="btnRepairSelectedCandidates" label="Repair Selected" size="large" r:id="rId18" onAction="RepairSelectedCandidates" screentip="Repair Selected Candidates" supertip="Repair only the selected orange candidate boxes or selected OUT_ units." />
+          <button id="btnClearRepairMarks" label="Clear Marks" r:id="rId12" onAction="ClearRepairMarks" screentip="Clear Repair Marks" supertip="Remove temporary repair candidate boxes from the active slide." />
+        </group>
+        <group id="grpSource" label="Source">
+          <button id="btnToggle" label="Toggle" r:id="rId13" onAction="ToggleSourceShapes" />
+          <button id="btnHideSource" label="Hide Src" r:id="rId14" onAction="HideSourceShapes" />
+          <button id="btnDeleteSource" label="Del Src" r:id="rId15" onAction="DeleteSourceShapes" />
+        </group>
+        <group id="grpData" label="Data">
+          <button id="btnExportUnitsJson" label="Export JSON" size="large" r:id="rId11" onAction="ExportUnitsJson" screentip="Export Units JSON" supertip="Export generated OUT_ units from all slides as the platform data contract." />
+          <button id="btnOpenUnitsJsonViewer" label="Open Viewer" size="large" r:id="rId11" onAction="OpenUnitsJsonViewer" screentip="Open JSON Viewer" supertip="Open the CWT visual JSON reader in your default browser." />
+          <button id="btnValidateUnits" label="Validate Units" size="large" r:id="rId10" onAction="ValidateUnits" screentip="Validate Units" supertip="Check generated units for missing metadata, tiny fragments, ungrouped units, and possible overlaps." />
+        </group>
+        <group id="grpProtection" label="Protection">
+          <button id="btnLock" label="Lock Sel" size="large" r:id="rId16" onAction="LockShapes" />
+          <button id="btnUnlock" label="Unlock Sel" size="large" r:id="rId17" onAction="UnlockShapes" />
+          <button id="btnLockAllUnits" label="Lock All" r:id="rId16" onAction="LockAllUnits" />
+          <button id="btnUnlockAllUnits" label="Unlock All" r:id="rId17" onAction="UnlockAllUnits" />
+          <button id="btnUngroupGeneratedUnits" label="Ungroup Units" r:id="rId12" onAction="UngroupGeneratedUnits" />
+          <button id="btnRegroupGeneratedUnits" label="Regroup Units" r:id="rId13" onAction="RegroupGeneratedUnits" />
+          <button id="btnGlassLockToggle_Lock" label="Glass Open" r:id="rId17" onAction="ToggleZoneLock" getVisible="GetZoneLockButtonVisible" />
+          <button id="btnGlassLockToggle_Unlock" label="Glass Locked" r:id="rId16" onAction="ToggleZoneLock" getVisible="GetZoneLockButtonVisible" />
+          <button id="btnAlumLockToggle_Lock" label="Alum Open" r:id="rId17" onAction="ToggleZoneLock" getVisible="GetZoneLockButtonVisible" />
+          <button id="btnAlumLockToggle_Unlock" label="Alum Locked" r:id="rId16" onAction="ToggleZoneLock" getVisible="GetZoneLockButtonVisible" />
+          <button id="btnSPGLockToggle_Lock" label="SPG Open" r:id="rId17" onAction="ToggleZoneLock" getVisible="GetZoneLockButtonVisible" />
+          <button id="btnSPGLockToggle_Unlock" label="SPG Locked" r:id="rId16" onAction="ToggleZoneLock" getVisible="GetZoneLockButtonVisible" />
+          <button id="btnOpenLockToggle_Lock" label="Open Open" r:id="rId17" onAction="ToggleZoneLock" getVisible="GetZoneLockButtonVisible" />
+          <button id="btnOpenLockToggle_Unlock" label="Open Locked" r:id="rId16" onAction="ToggleZoneLock" getVisible="GetZoneLockButtonVisible" />
+          <button id="btnLouverLockToggle_Lock" label="Louver Open" r:id="rId17" onAction="ToggleZoneLock" getVisible="GetZoneLockButtonVisible" />
+          <button id="btnLouverLockToggle_Unlock" label="Louver Locked" r:id="rId16" onAction="ToggleZoneLock" getVisible="GetZoneLockButtonVisible" />
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>

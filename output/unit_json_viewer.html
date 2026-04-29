@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CWT Units JSON Viewer</title>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --panel: #ffffff;
+      --ink: #17212b;
+      --muted: #667482;
+      --line: #d8e0e7;
+      --glass: #56b7d8;
+      --alum: #8e969e;
+      --spg: #6fbe73;
+      --open: #ee4d7a;
+      --louver: #c59852;
+      --unknown: #9b8fc4;
+      --focus: #1f78b4;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.45 "Segoe UI", "Noto Sans TC", Arial, sans-serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      min-height: 100vh;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-width: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 58px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .toolbar strong {
+      font-size: 16px;
+      margin-right: 8px;
+    }
+
+    .file-btn,
+    .tool-btn,
+    .select {
+      height: 34px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 0 10px;
+      font: inherit;
+    }
+
+    .file-btn {
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .file-btn input { display: none; }
+    .tool-btn { cursor: pointer; }
+    .tool-btn:hover,
+    .file-btn:hover,
+    .select:hover { border-color: #b8c7d4; }
+
+    .canvas-wrap {
+      min-height: 0;
+      padding: 16px;
+      overflow: auto;
+    }
+
+    .canvas {
+      width: 100%;
+      min-height: calc(100vh - 90px);
+      border: 1px solid var(--line);
+      background: #fff;
+      position: relative;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 520px;
+    }
+
+    .unit {
+      vector-effect: non-scaling-stroke;
+      cursor: pointer;
+      transition: opacity .12s ease, stroke-width .12s ease;
+    }
+
+    .unit:hover,
+    .unit.active {
+      stroke: var(--focus);
+      stroke-width: 3;
+      opacity: .96;
+    }
+
+    .grid-line {
+      stroke: rgba(150, 165, 178, .24);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .background-image {
+      opacity: .78;
+      pointer-events: none;
+    }
+
+    .sidebar {
+      border-left: 1px solid var(--line);
+      background: var(--panel);
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+    }
+
+    .summary {
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .project {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .project h1 {
+      font-size: 17px;
+      line-height: 1.25;
+      margin: 0;
+      word-break: break-word;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px;
+      min-width: 0;
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+
+    .stat .value {
+      font-size: 18px;
+      font-weight: 650;
+    }
+
+    .legend {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      min-width: 0;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      background: color-mix(in srgb, currentColor 18%, transparent);
+      flex: 0 0 auto;
+    }
+
+    .list {
+      overflow: auto;
+      min-height: 0;
+    }
+
+    .unit-row {
+      display: grid;
+      grid-template-columns: 9px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 12px;
+      border-bottom: 1px solid #edf1f4;
+      cursor: pointer;
+    }
+
+    .unit-row:hover,
+    .unit-row.active {
+      background: #eef7fb;
+    }
+
+    .unit-row .bar {
+      height: 30px;
+      border-radius: 4px;
+      background: currentColor;
+    }
+
+    .unit-main {
+      min-width: 0;
+    }
+
+    .unit-id {
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .unit-sub {
+      color: var(--muted);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .unit-area {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+
+    .detail {
+      padding: 12px 14px;
+      border-top: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+
+    .detail h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+
+    .detail dl {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 5px 8px;
+      margin: 0;
+      font-size: 12px;
+    }
+
+    .detail dt {
+      color: var(--muted);
+    }
+
+    .detail dd {
+      margin: 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 22px;
+    }
+
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { border-left: 0; border-top: 1px solid var(--line); }
+      .canvas { min-height: 420px; }
+      svg { min-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="stage">
+      <div class="toolbar">
+        <strong>CWT JSON Viewer</strong>
+        <label class="file-btn">
+          選擇 JSON
+          <input id="fileInput" type="file" accept="application/json,.json">
+        </label>
+        <select id="slideSelect" class="select" title="Slide"></select>
+        <select id="materialSelect" class="select" title="Material">
+          <option value="">全部材質</option>
+        </select>
+        <button id="fitBtn" class="tool-btn" type="button">Fit</button>
+      </div>
+      <div class="canvas-wrap">
+        <div class="canvas">
+          <svg id="unitSvg" role="img" aria-label="Curtain wall units"></svg>
+        </div>
+      </div>
+    </section>
+    <aside class="sidebar">
+      <section class="summary">
+        <div class="project">
+          <h1 id="projectName">No JSON</h1>
+          <span id="schemaVersion" class="meta"></span>
+        </div>
+        <div id="exportMeta" class="meta"></div>
+        <div class="stats">
+          <div class="stat"><div class="label">Units</div><div id="statUnits" class="value">0</div></div>
+          <div class="stat"><div class="label">Area</div><div id="statArea" class="value">0</div></div>
+          <div class="stat"><div class="label">Openings</div><div id="statOpen" class="value">0</div></div>
+          <div class="stat"><div class="label">Slides</div><div id="statSlides" class="value">0</div></div>
+        </div>
+      </section>
+      <section id="legend" class="legend"></section>
+      <section id="unitList" class="list"></section>
+      <section id="detail" class="detail"></section>
+    </aside>
+  </main>
+
+  <script id="embedded-json" type="application/json">
+{
+  "schema_version": "1.0",
+  "project": "Sample Export",
+  "elevation": "",
+  "section": "",
+  "exported_at": "2026-04-29T08:28:35",
+  "coordinate_space": "powerpoint_slide_pt",
+  "unit_count": 5,
+  "units": [
+    {
+      "uid": "SLIDE-01-GLASS-0001",
+      "section": "Slide-01",
+      "material": "glass",
+      "shape": "polygon",
+      "points": [[260.0,150.0],[430.0,150.0],[480.0,150.0],[480.0,230.0],[430.0,230.0],[430.0,270.0],[260.0,270.0]],
+      "bbox": {"x": 260.0,"y": 150.0,"w": 220.0,"h": 120.0},
+      "area_px": 24400.0,
+      "slide": 1,
+      "source_region": "R_glass_export_demo",
+      "source_shape": "OUT_R_glass_export_demo_010",
+      "group": "OUT_GROUP_R_glass_export_demo",
+      "status": 0
+    },
+    {
+      "uid": "SLIDE-01-GLASS-0002",
+      "section": "Slide-01",
+      "material": "glass",
+      "shape": "polygon",
+      "points": [[480.0,150.0],[530.0,150.0],[700.0,150.0],[700.0,270.0],[530.0,270.0],[530.0,230.0],[480.0,230.0]],
+      "bbox": {"x": 480.0,"y": 150.0,"w": 220.0,"h": 120.0},
+      "area_px": 24400.0,
+      "slide": 1,
+      "source_region": "R_glass_export_demo",
+      "source_shape": "OUT_R_glass_export_demo_011",
+      "group": "OUT_GROUP_R_glass_export_demo",
+      "status": 0
+    },
+    {
+      "uid": "SLIDE-01-GLASS-0003",
+      "section": "Slide-01",
+      "material": "glass",
+      "shape": "polygon",
+      "points": [[260.0,270.0],[430.0,270.0],[430.0,300.0],[480.0,300.0],[480.0,390.0],[430.0,390.0],[260.0,390.0]],
+      "bbox": {"x": 260.0,"y": 270.0,"w": 220.0,"h": 120.0},
+      "area_px": 24900.0,
+      "slide": 1,
+      "source_region": "R_glass_export_demo",
+      "source_shape": "OUT_R_glass_export_demo_012",
+      "group": "OUT_GROUP_R_glass_export_demo",
+      "status": 0
+    },
+    {
+      "uid": "SLIDE-01-GLASS-0004",
+      "section": "Slide-01",
+      "material": "glass",
+      "shape": "polygon",
+      "points": [[530.0,270.0],[700.0,270.0],[700.0,390.0],[530.0,390.0],[480.0,390.0],[480.0,300.0],[530.0,300.0]],
+      "bbox": {"x": 480.0,"y": 270.0,"w": 220.0,"h": 120.0},
+      "area_px": 24900.0,
+      "slide": 1,
+      "source_region": "R_glass_export_demo",
+      "source_shape": "OUT_R_glass_export_demo_013",
+      "group": "OUT_GROUP_R_glass_export_demo",
+      "status": 0
+    },
+    {
+      "uid": "SLIDE-01-OPEN-0005",
+      "section": "Slide-01",
+      "material": "open",
+      "shape": "rect",
+      "points": [[430.0,230.0],[530.0,230.0],[530.0,300.0],[430.0,300.0]],
+      "bbox": {"x": 430.0,"y": 230.0,"w": 100.0,"h": 70.0},
+      "area_px": 0.0,
+      "slide": 1,
+      "source_region": "R_open_export_demo",
+      "source_shape": "OUT_R_open_export_demo_001",
+      "group": "",
+      "status": 0
+    }
+  ]
+}
+  </script>
+
+  <script>
+    const state = {
+      data: null,
+      selectedId: null,
+      slide: '',
+      material: '',
+      pad: 34
+    };
+
+    const colors = {
+      glass: '#56b7d8',
+      alum: '#8e969e',
+      spg: '#6fbe73',
+      open: '#ee4d7a',
+      louver: '#c59852',
+      unknown: '#9b8fc4'
+    };
+
+    const materialLabels = {
+      glass: 'Glass',
+      alum: 'Alum',
+      spg: 'SPG',
+      open: 'Opening',
+      louver: 'Louver',
+      unknown: 'Unknown'
+    };
+
+    const svg = document.getElementById('unitSvg');
+    const listEl = document.getElementById('unitList');
+    const detailEl = document.getElementById('detail');
+    const slideSelect = document.getElementById('slideSelect');
+    const materialSelect = document.getElementById('materialSelect');
+
+    document.getElementById('fileInput').addEventListener('change', async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      loadData(JSON.parse(text));
+    });
+
+    slideSelect.addEventListener('change', () => {
+      state.slide = slideSelect.value;
+      state.selectedId = null;
+      render();
+    });
+
+    materialSelect.addEventListener('change', () => {
+      state.material = materialSelect.value;
+      state.selectedId = null;
+      render();
+    });
+
+    document.getElementById('fitBtn').addEventListener('click', render);
+
+    function loadData(data) {
+      state.data = normalizeData(data);
+      state.selectedId = null;
+      state.slide = '';
+      state.material = '';
+      setupFilters();
+      render();
+    }
+
+    function normalizeData(data) {
+      const units = Array.isArray(data.units) ? data.units : [];
+      const slides = Array.isArray(data.slides) ? data.slides : [];
+      return {
+        ...data,
+        slides: slides.map(slide => ({
+          ...slide,
+          slide: Number(slide.slide || 1),
+          width: Number(slide.width || slide.slide_width || 0),
+          height: Number(slide.height || slide.slide_height || 0),
+          background_image: slide.background_image || slide.image || slide.background || '',
+          background_image_relative: slide.background_image_relative || ''
+        })),
+        units: units.map((unit, index) => ({
+          ...unit,
+          uid: unit.uid || `UNIT-${index + 1}`,
+          material: (unit.material || 'unknown').toLowerCase(),
+          slide: Number(unit.slide || 1),
+          area_px: Number(unit.area_px || 0),
+          bbox: unit.bbox || bboxFromPoints(unit.points || []),
+          points: Array.isArray(unit.points) ? unit.points : pointsFromBBox(unit.bbox)
+        }))
+      };
+    }
+
+    function bboxFromPoints(points) {
+      if (!points.length) return { x: 0, y: 0, w: 0, h: 0 };
+      const xs = points.map(p => Number(p[0]));
+      const ys = points.map(p => Number(p[1]));
+      const minX = Math.min(...xs);
+      const maxX = Math.max(...xs);
+      const minY = Math.min(...ys);
+      const maxY = Math.max(...ys);
+      return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+    }
+
+    function pointsFromBBox(bbox) {
+      if (!bbox) return [];
+      const x = Number(bbox.x || 0);
+      const y = Number(bbox.y || 0);
+      const w = Number(bbox.w || 0);
+      const h = Number(bbox.h || 0);
+      return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    }
+
+    function setupFilters() {
+      const units = state.data.units;
+      const slides = [...new Set(units.map(u => u.slide))].sort((a, b) => a - b);
+      slideSelect.innerHTML = '<option value="">All Slides</option>' + slides.map(s => `<option value="${s}">Slide ${s}</option>`).join('');
+      if (slides.length) {
+        state.slide = String(slides[0]);
+        slideSelect.value = state.slide;
+      }
+
+      const materials = [...new Set(units.map(u => u.material))].sort();
+      materialSelect.innerHTML = '<option value="">All Materials</option>' + materials.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(labelFor(m))}</option>`).join('');
+    }
+
+    function filteredUnits() {
+      if (!state.data) return [];
+      return state.data.units.filter(unit => {
+        if (state.slide && String(unit.slide) !== String(state.slide)) return false;
+        if (state.material && unit.material !== state.material) return false;
+        return true;
+      });
+    }
+
+    function render() {
+      if (!state.data) return;
+      const units = filteredUnits();
+      renderSummary(units);
+      renderLegend(state.data.units);
+      renderSvg(units);
+      renderList(units);
+      renderDetail(units.find(u => u.uid === state.selectedId));
+    }
+
+    function renderSummary(units) {
+      const all = state.data.units;
+      document.getElementById('projectName').textContent = state.data.project || 'Curtain Wall Units';
+      document.getElementById('schemaVersion').textContent = `v${state.data.schema_version || '-'}`;
+      document.getElementById('exportMeta').textContent = [
+        state.data.exported_at ? `Exported ${state.data.exported_at}` : '',
+        state.data.coordinate_space || ''
+      ].filter(Boolean).join(' | ');
+      document.getElementById('statUnits').textContent = units.length.toLocaleString();
+      document.getElementById('statArea').textContent = Math.round(units.reduce((sum, u) => sum + areaFor(u), 0)).toLocaleString();
+      document.getElementById('statOpen').textContent = units.filter(u => u.material === 'open').length.toLocaleString();
+      document.getElementById('statSlides').textContent = new Set(all.map(u => u.slide)).size.toLocaleString();
+    }
+
+    function renderLegend(units) {
+      const counts = new Map();
+      units.forEach(unit => counts.set(unit.material, (counts.get(unit.material) || 0) + 1));
+      const items = [...counts.entries()].sort((a, b) => labelFor(a[0]).localeCompare(labelFor(b[0])));
+      document.getElementById('legend').innerHTML = items.map(([material, count]) => {
+        const color = colorFor(material);
+        return `<div class="legend-item" style="color:${color}"><span class="swatch"></span><span>${escapeHtml(labelFor(material))} (${count})</span></div>`;
+      }).join('');
+    }
+
+    function renderSvg(units) {
+      svg.innerHTML = '';
+      const bg = currentSlideBackground(units);
+      if (!units.length && !bg) {
+        svg.setAttribute('viewBox', '0 0 800 520');
+        svg.innerHTML = '<text x="28" y="42" fill="#667482">No units in this filter.</text>';
+        return;
+      }
+
+      const bounds = boundsFor(units, bg);
+      const pad = state.pad;
+      svg.setAttribute('viewBox', `${bounds.minX - pad} ${bounds.minY - pad} ${bounds.w + pad * 2} ${bounds.h + pad * 2}`);
+
+      if (bg) addBackgroundImage(svg, bg);
+
+      const grid = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      addGrid(grid, bounds, pad);
+      svg.appendChild(grid);
+
+      const ordered = [...units].sort((a, b) => (a.material === 'open') - (b.material === 'open'));
+      ordered.forEach(unit => {
+        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        poly.setAttribute('points', unit.points.map(p => `${Number(p[0])},${Number(p[1])}`).join(' '));
+        poly.setAttribute('fill', fillFor(unit.material));
+        poly.setAttribute('stroke', colorFor(unit.material));
+        poly.setAttribute('stroke-width', unit.material === 'open' ? '2.2' : '1.4');
+        poly.setAttribute('class', `unit ${unit.uid === state.selectedId ? 'active' : ''}`);
+        poly.dataset.uid = unit.uid;
+        poly.addEventListener('click', () => {
+          state.selectedId = unit.uid;
+          render();
+        });
+        svg.appendChild(poly);
+      });
+    }
+
+    function currentSlideBackground(units) {
+      const slides = Array.isArray(state.data.slides) ? state.data.slides : [];
+      if (!slides.length) return null;
+
+      let slideId = state.slide;
+      if (!slideId) {
+        const uniqueSlides = [...new Set(units.map(unit => unit.slide))];
+        if (uniqueSlides.length === 1) slideId = String(uniqueSlides[0]);
+      }
+      if (!slideId) return null;
+
+      const bg = slides.find(slide => String(slide.slide) === String(slideId));
+      if (!bg) return null;
+      const url = backgroundUrl(bg);
+      if (!url) return null;
+      return { ...bg, url };
+    }
+
+    function backgroundUrl(slide) {
+      return slide.background_image || slide.image || slide.background_image_relative || '';
+    }
+
+    function addBackgroundImage(parent, bg) {
+      const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+      img.setAttribute('x', 0);
+      img.setAttribute('y', 0);
+      img.setAttribute('width', Number(bg.width || 0));
+      img.setAttribute('height', Number(bg.height || 0));
+      img.setAttribute('href', bg.url);
+      img.setAttributeNS('http://www.w3.org/1999/xlink', 'href', bg.url);
+      img.setAttribute('preserveAspectRatio', 'none');
+      img.setAttribute('class', 'background-image');
+      parent.appendChild(img);
+    }
+
+    function addGrid(group, bounds, pad) {
+      const step = chooseGridStep(Math.max(bounds.w, bounds.h));
+      const startX = Math.floor((bounds.minX - pad) / step) * step;
+      const endX = Math.ceil((bounds.maxX + pad) / step) * step;
+      const startY = Math.floor((bounds.minY - pad) / step) * step;
+      const endY = Math.ceil((bounds.maxY + pad) / step) * step;
+
+      for (let x = startX; x <= endX; x += step) {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', x);
+        line.setAttribute('x2', x);
+        line.setAttribute('y1', startY);
+        line.setAttribute('y2', endY);
+        line.setAttribute('class', 'grid-line');
+        group.appendChild(line);
+      }
+      for (let y = startY; y <= endY; y += step) {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', startX);
+        line.setAttribute('x2', endX);
+        line.setAttribute('y1', y);
+        line.setAttribute('y2', y);
+        line.setAttribute('class', 'grid-line');
+        group.appendChild(line);
+      }
+    }
+
+    function chooseGridStep(span) {
+      if (span > 2400) return 250;
+      if (span > 1200) return 100;
+      if (span > 600) return 50;
+      return 25;
+    }
+
+    function renderList(units) {
+      if (!units.length) {
+        listEl.innerHTML = '<div class="empty">No units</div>';
+        return;
+      }
+      listEl.innerHTML = units.map(unit => {
+        const active = unit.uid === state.selectedId ? ' active' : '';
+        const color = colorFor(unit.material);
+        return `
+          <div class="unit-row${active}" data-uid="${escapeHtml(unit.uid)}" style="color:${color}">
+            <span class="bar"></span>
+            <span class="unit-main">
+              <span class="unit-id">${escapeHtml(unit.uid)}</span>
+              <span class="unit-sub">${escapeHtml(labelFor(unit.material))} | ${escapeHtml(unit.source_region || '')}</span>
+            </span>
+            <span class="unit-area">${Math.round(areaFor(unit)).toLocaleString()}</span>
+          </div>`;
+      }).join('');
+
+      listEl.querySelectorAll('.unit-row').forEach(row => {
+        row.addEventListener('click', () => {
+          state.selectedId = row.dataset.uid;
+          render();
+        });
+      });
+    }
+
+    function renderDetail(unit) {
+      if (!unit) {
+        detailEl.innerHTML = '<h2>Selected Unit</h2><div class="meta">點選圖面或清單中的元件查看資訊。</div>';
+        return;
+      }
+      const bbox = unit.bbox || {};
+      detailEl.innerHTML = `
+        <h2>${escapeHtml(unit.uid)}</h2>
+        <dl>
+          <dt>Material</dt><dd>${escapeHtml(labelFor(unit.material))}</dd>
+          <dt>Area</dt><dd>${Math.round(areaFor(unit)).toLocaleString()}</dd>
+          <dt>Slide</dt><dd>${escapeHtml(String(unit.slide || ''))}</dd>
+          <dt>Shape</dt><dd>${escapeHtml(unit.shape || '')}</dd>
+          <dt>BBox</dt><dd>x ${fmt(bbox.x)}, y ${fmt(bbox.y)}, w ${fmt(bbox.w)}, h ${fmt(bbox.h)}</dd>
+          <dt>Region</dt><dd>${escapeHtml(unit.source_region || '')}</dd>
+          <dt>Source</dt><dd>${escapeHtml(unit.source_shape || '')}</dd>
+          <dt>Group</dt><dd>${escapeHtml(unit.group || '-')}</dd>
+        </dl>`;
+    }
+
+    function boundsFor(units, bg = null) {
+      const boxes = units.map(u => u.bbox || bboxFromPoints(u.points));
+      if (bg && Number(bg.width || 0) > 0 && Number(bg.height || 0) > 0) {
+        boxes.push({ x: 0, y: 0, w: Number(bg.width), h: Number(bg.height) });
+      }
+      if (!boxes.length) return { minX: 0, minY: 0, maxX: 800, maxY: 520, w: 800, h: 520 };
+      const minX = Math.min(...boxes.map(b => Number(b.x || 0)));
+      const minY = Math.min(...boxes.map(b => Number(b.y || 0)));
+      const maxX = Math.max(...boxes.map(b => Number(b.x || 0) + Number(b.w || 0)));
+      const maxY = Math.max(...boxes.map(b => Number(b.y || 0) + Number(b.h || 0)));
+      return { minX, minY, maxX, maxY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) };
+    }
+
+    function areaFor(unit) {
+      if (unit.material === 'open') return 0;
+      return Number(unit.area_px || 0);
+    }
+
+    function colorFor(material) {
+      return colors[material] || colors.unknown;
+    }
+
+    function fillFor(material) {
+      const color = colorFor(material);
+      if (material === 'open') return 'rgba(238, 77, 122, .13)';
+      return hexToRgba(color, .22);
+    }
+
+    function hexToRgba(hex, alpha) {
+      const value = hex.replace('#', '');
+      const n = parseInt(value, 16);
+      const r = (n >> 16) & 255;
+      const g = (n >> 8) & 255;
+      const b = n & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function labelFor(material) {
+      return materialLabels[material] || material;
+    }
+
+    function fmt(value) {
+      return Number(value || 0).toFixed(1);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[ch]));
+    }
+
+    const embedded = document.getElementById('embedded-json').textContent.trim();
+    loadData(JSON.parse(embedded));
+  </script>
+</body>
+</html>
